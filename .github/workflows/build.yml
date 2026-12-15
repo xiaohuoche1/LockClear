@@ -1,0 +1,78 @@
+name: LockClear dual iOS 15+ beta2
+on:
+  push:
+    branches: [main]
+    paths-ignore: ['dist/**']
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: macos-latest
+    timeout-minutes: 35
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+      - name: Policy and resource tests
+        run: |
+          set -euo pipefail
+          umask 022
+          mkdir -p dist
+          python3 tests/test_core.py | tee dist/core-tests.log
+          python3 tests/test_resources.py | tee dist/resource-tests.json
+      - name: Packaging tools
+        run: |
+          set -euo pipefail
+          brew install ldid dpkg make
+          echo "$(brew --prefix make)/libexec/gnubin" >> "$GITHUB_PATH"
+      - name: Pinned RootHide Theos and Apple Xcode
+        run: |
+          set -euo pipefail
+          umask 022
+          export THEOS="$HOME/theos"
+          git init -q "$THEOS"
+          git -C "$THEOS" remote add origin https://github.com/roothide/theos.git
+          git -C "$THEOS" fetch --depth=1 origin 2a9e8847f54822c242f7efed039b632a9f92152c
+          git -C "$THEOS" checkout --detach FETCH_HEAD
+          test "$(git -C "$THEOS" rev-parse 'HEAD^{tree}')" = f04c0b38acbe20d2cf6756263cee05231f31f0e9
+          git -C "$THEOS" submodule update --init --recursive --depth 1
+          SDK_PATH=$(xcrun --sdk iphoneos --show-sdk-path)
+          SDK_VER=$(xcrun --sdk iphoneos --show-sdk-version)
+          mkdir -p "$THEOS/sdks"
+          ln -sfn "$SDK_PATH" "$THEOS/sdks/iPhoneOS${SDK_VER}.sdk"
+          echo "THEOS=$THEOS" >> "$GITHUB_ENV"
+          { sw_vers; xcodebuild -version; xcrun clang --version; echo "SDK $SDK_VER"; git -C "$THEOS" rev-parse HEAD; } | tee dist/toolchain.txt
+          git -C "$THEOS" submodule status --recursive > dist/theos-submodules.txt
+      - name: User requested dual builds and final verification
+        run: |
+          set -euo pipefail
+          umask 022
+          rm -rf packages
+          make clean package THEOS_PACKAGE_SCHEME=rootless THEOS_PACKAGE_DEBUG=0 2>&1 | tee dist/rootless-build.log
+          test "$(find packages -name '*.deb' -type f | wc -l | tr -d ' ')" = 1
+          cp packages/*.deb dist/LockClear_1.1.0-beta2_rootless.deb
+          python3 tests/verify_deb.py dist/LockClear_1.1.0-beta2_rootless.deb rootless 2>&1 | tee dist/rootless-verification.log
+          rm -rf packages
+          make clean package THEOS_PACKAGE_SCHEME=roothide THEOS_PACKAGE_DEBUG=0 2>&1 | tee dist/roothide-build.log
+          test "$(find packages -name '*.deb' -type f | wc -l | tr -d ' ')" = 1
+          cp packages/*.deb dist/LockClear_1.1.0-beta2_roothide.deb
+          python3 tests/verify_deb.py dist/LockClear_1.1.0-beta2_roothide.deb roothide 2>&1 | tee dist/roothide-verification.log
+          git archive --format=zip HEAD > dist/LockClear_1.1.0-beta2_source.zip
+          cp README.md dist/
+          git rev-parse HEAD > dist/SOURCE_COMMIT
+          echo "CI PASS. No device installation, SpringBoard loading or notification clearing was tested." > dist/STATUS.txt
+          (cd dist && shasum -a 256 LockClear_*.deb LockClear_*source.zip > SHA256SUMS)
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: LockClear-beta2-${{ github.run_id }}-${{ github.run_attempt }}
+          path: dist/
+          if-no-files-found: warn
+          retention-days: 14
+      - name: Private artifact transfer branch
+        if: always()
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: bash ci/publish-artifacts.sh

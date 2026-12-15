@@ -19,6 +19,7 @@ LockClear_CFLAGS = -fobjc-arc -fobjc-arc-exceptions -fobjc-exceptions -Wno-depre
 BUNDLE_NAME = JBLockClearPrefs
 JBLockClearPrefs_FILES = Prefs.m
 JBLockClearPrefs_INSTALL_PATH = /Library/PreferenceBundles
+JBLockClearPrefs_RESOURCE_DIRS = Resources
 JBLockClearPrefs_FRAMEWORKS = Foundation UIKit
 JBLockClearPrefs_CFLAGS = -fobjc-arc -fobjc-exceptions -Wno-deprecated-declarations -Wno-unused-parameter
 ifeq ($(THEOS_PACKAGE_SCHEME),roothide)
