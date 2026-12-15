@@ -1,0 +1,10 @@
+Package: com.jiboteng.lockclear
+Name: 锁屏一键清屏
+Version: 1.1.0~beta2
+Architecture: iphoneos-arm
+Maintainer: LockClear
+Section: Tweaks
+Depends: mobilesubstrate | ellekit, preferenceloader, firmware (>= 15.0), firmware (<= 17.3.1)
+Conflicts: com.doubao.lockclear
+Replaces: com.doubao.lockclear
+Description: 轻点锁屏底部垃圾桶，一次清理系统允许清除的通知。可替换手电筒、相机或同时替换两侧。
