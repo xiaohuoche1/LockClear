@@ -1,0 +1,7 @@
+/var/folders/h1/3fttc54x7z3g2knkcdc1ckch0000gn/T/lockclear-deb-_gom9s9t/var/jb/Library/MobileSubstrate/DynamicLibraries/LockClear.dylib: valid on disk
+/var/folders/h1/3fttc54x7z3g2knkcdc1ckch0000gn/T/lockclear-deb-_gom9s9t/var/jb/Library/MobileSubstrate/DynamicLibraries/LockClear.dylib: satisfies its Designated Requirement
+/var/folders/h1/3fttc54x7z3g2knkcdc1ckch0000gn/T/lockclear-deb-_gom9s9t/var/jb/Library/PreferenceBundles/JBLockClearPrefs.bundle/JBLockClearPrefs: valid on disk (not all contents verified)
+/var/folders/h1/3fttc54x7z3g2knkcdc1ckch0000gn/T/lockclear-deb-_gom9s9t/var/jb/Library/PreferenceBundles/JBLockClearPrefs.bundle/JBLockClearPrefs: satisfies its Designated Requirement
+LockClear.dylib [{"pages": 22, "sdk": "0x120500", "signature": "SHA256 PASS", "subtype": "0x0"}, {"pages": 22, "sdk": "0x120500", "signature": "SHA256 PASS", "subtype": "0x80000002"}]
+JBLockClearPrefs [{"pages": 17, "sdk": "0x120500", "signature": "SHA256 PASS", "subtype": "0x0"}, {"pages": 17, "sdk": "0x120500", "signature": "SHA256 PASS", "subtype": "0x80000002"}]
+{"status": "PASS", "scheme": "rootless", "checks": 328, "sha256": "1ab8fd9aba78fd70d9ae14754b0417656b5c421e453b496cdd758e531ce38508", "deviceTested": false}

@@ -1,0 +1,3 @@
+Policy: 2303 tests passed (position, visibility, activation, re-entry, rapid taps, dispatch)
+Policy: 2303 tests passed (position, visibility, activation, re-entry, rapid taps, dispatch) [UBSan]
+PASS: ordinary and undefined-behavior-sanitized policy tests
