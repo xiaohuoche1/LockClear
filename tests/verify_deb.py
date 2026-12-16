@@ -150,7 +150,14 @@ def main():
         for binary,panelbin in [(tweak/'LockClear.dylib',False),(prefs/'JBLockClearPrefs',True)]:
             check(binary.stat().st_mode & 0o777 == 0o755,'executable filesystem mode '+binary.name)
             report=macho(binary.read_bytes(),panelbin)
-            subprocess.run(['/usr/bin/codesign','--verify','--strict','--verbose=2',str(binary)],check=True)
+            # theos/ldid 只签二进制本身，不生成 _CodeSignature/CodeResources；
+            # bundle 内的可执行文件因此会因"签名声明有资源但实际没有"被 strict 拒绝。
+            # 页面摘要已在上面的 macho() 里逐页校验，这里对 bundle 跳过资源信封检查。
+            args=['/usr/bin/codesign','--verify','--strict','--verbose=2']
+            if panelbin:
+                args.append('--ignore-resources')
+            args.append(str(binary))
+            subprocess.run(args,check=True)
             print(binary.name,json.dumps(report,sort_keys=True))
     print(json.dumps({'status':'PASS','scheme':scheme,'checks':checks,'sha256':hashlib.sha256(deb.read_bytes()).hexdigest(),'deviceTested':False},ensure_ascii=False))
 
