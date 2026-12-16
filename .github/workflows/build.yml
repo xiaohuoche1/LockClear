@@ -8,8 +8,13 @@ permissions:
   contents: write
 jobs:
   build:
-    runs-on: macos-15-intel
-    timeout-minutes: 35
+    # runner 说明（2026-12-16 实测）：macos-latest 的 arm64 池容量紧张，排队久；
+    # macos-15-intel 上 Homebrew 自 2026-09 起不再提供 x86_64 bottle，ldid/dpkg 会退回
+    # gnu.org 源码编译并卡死（本次 run 49682401972 卡在 Packaging tools 21 分钟）。
+    # 统一用 macos-15（Apple Silicon arm64）：bottle 齐全、ldid/dpkg 秒装，
+    # Xcode 原生交叉编译的 arm64 / arm64e(PAC) 产物正确。
+    runs-on: macos-15
+    timeout-minutes: 30
     defaults:
       run:
         shell: bash
@@ -23,10 +28,29 @@ jobs:
           python3 tests/test_core.py | tee dist/core-tests.log
           python3 tests/test_resources.py | tee dist/resource-tests.json
       - name: Packaging tools
+        env:
+          HOMEBREW_NO_AUTO_UPDATE: 1
+          HOMEBREW_NO_INSTALL_CLEANUP: 1
+          HOMEBREW_NO_ANALYTICS: 1
         run: |
           set -euo pipefail
-          brew install ldid dpkg make
-          echo "$(brew --prefix make)/libexec/gnubin" >> "$GITHUB_PATH"
+          for prefix in /opt/homebrew /usr/local; do
+            if [ -d "$prefix/var/homebrew/locks" ]; then rm -rf "$prefix/var/homebrew/locks"; fi
+          done
+          if command -v ldid >/dev/null 2>&1 && command -v dpkg-deb >/dev/null 2>&1; then
+            echo "ldid/dpkg-deb already present, skip brew install"
+          else
+            ok=0
+            for attempt in 1 2 3; do
+              echo "== brew install --force-bottle ldid dpkg (attempt $attempt) =="
+              if brew install --force-bottle ldid dpkg; then ok=1; break; fi
+              echo "attempt $attempt failed, retry after 10s"
+              sleep 10
+            done
+            [ "$ok" = "1" ] || { echo "brew install failed after 3 attempts"; exit 1; }
+          fi
+          ldid 2>&1 | head -2 || true
+          dpkg-deb --version | head -1 || true
       - name: Pinned RootHide Theos and Apple Xcode
         run: |
           set -euo pipefail
