@@ -73,15 +73,23 @@ jobs:
         run: |
           set -euo pipefail
           umask 022
+          # macOS runner 的 theos/dm.pl 以 runner 用户(501)身份打包，tar 条目 uid/gid 非 0，
+          # 真机安装后所有者不对。这里用 dpkg-deb --root-owner-group 重打包为 root:root。
+          repack_root() {
+            src="$1"; out="$2"; tmpd=$(mktemp -d)
+            dpkg-deb -R "$src" "$tmpd"
+            dpkg-deb --root-owner-group -Zgzip -b "$tmpd" "$out"
+            rm -rf "$tmpd"
+          }
           rm -rf packages
           make clean package THEOS_PACKAGE_SCHEME=rootless THEOS_PACKAGE_DEBUG=0 2>&1 | tee dist/rootless-build.log
           test "$(find packages -name '*.deb' -type f | wc -l | tr -d ' ')" = 1
-          cp packages/*.deb dist/LockClear_1.1.0-beta2_rootless.deb
+          repack_root "$(find packages -name '*.deb' -type f | head -1)" dist/LockClear_1.1.0-beta2_rootless.deb
           python3 tests/verify_deb.py dist/LockClear_1.1.0-beta2_rootless.deb rootless 2>&1 | tee dist/rootless-verification.log
           rm -rf packages
           make clean package THEOS_PACKAGE_SCHEME=roothide THEOS_PACKAGE_DEBUG=0 2>&1 | tee dist/roothide-build.log
           test "$(find packages -name '*.deb' -type f | wc -l | tr -d ' ')" = 1
-          cp packages/*.deb dist/LockClear_1.1.0-beta2_roothide.deb
+          repack_root "$(find packages -name '*.deb' -type f | head -1)" dist/LockClear_1.1.0-beta2_roothide.deb
           python3 tests/verify_deb.py dist/LockClear_1.1.0-beta2_roothide.deb roothide 2>&1 | tee dist/roothide-verification.log
           git archive --format=zip HEAD > dist/LockClear_1.1.0-beta2_source.zip
           cp README.md dist/
