@@ -1,0 +1,1 @@
+CI PASS. No device installation, SpringBoard loading or notification clearing was tested.
