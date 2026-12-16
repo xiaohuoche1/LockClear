@@ -1,0 +1,10 @@
+Traceback (most recent call last):
+  File "/Users/runner/work/LockClear/LockClear/tests/verify_deb.py", line 158, in <module>
+    main()
+    ~~~~^^
+  File "/Users/runner/work/LockClear/LockClear/tests/verify_deb.py", line 106, in main
+    check(all(x.uid==x.gid==0 for x in members),'root-owned package entries')
+    ~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/runner/work/LockClear/LockClear/tests/verify_deb.py", line 22, in check
+    raise AssertionError(why)
+AssertionError: root-owned package entries
